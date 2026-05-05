@@ -1,6 +1,13 @@
 # AGENTS.md
 
-Handoff contract for downstream humans and agents working with `healthparse`.
+Handoff contract for downstream humans and agents working with `healthparse` and `healthanalyze`.
+
+## Two binaries
+
+- **`cmd/healthparse`** — streams XML to NDJSON on stdout. Use for raw-record consumers (jq pipelines, ad-hoc queries, downstream ETL).
+- **`cmd/healthanalyze`** — streams XML and prints a personalized markdown report to stdout. Use when the consumer wants a finished aggregate report rather than rows. Required flags: `-age`, `-sex`, `-height-cm`. Optional: `-weight-kg` (falls back to latest BodyMass), `-format md|json`, `-now YYYY-MM-DD` (for deterministic test runs).
+
+The rest of this document describes `healthparse` (the NDJSON contract). For the analyzer's contract, see `## Analyzer` near the end.
 
 ## Purpose
 
@@ -117,4 +124,47 @@ See `docs/superpowers/plans/2026-05-05-apple-health-go-parser.md`, "Future exten
 - ECG CSV sidecars and GPX route files from the export
 - Screenshots or pasted lines containing real values
 
-The fixture in `testdata/minimal_export.xml` is synthetic and safe to commit.
+The fixtures `testdata/minimal_export.xml` (parser) and `testdata/analyze_fixture.xml` (analyzer) are synthetic and safe to commit.
+
+## Analyzer
+
+`healthanalyze` reuses the same `applehealth.Sink` interface and parser. Its sink (`internal/healthanalyze/AnalyzerSink`) accumulates per-metric event slices in memory; at end-of-stream `healthanalyze.Build(sink, demo, now)` produces a `Report` struct, and `healthanalyze.Render(report)` serializes it to markdown.
+
+### Inputs
+
+```
+healthanalyze -input <path> -age <int> -sex <M|F> -height-cm <float> [-weight-kg <float>] [-format md|json] [-now YYYY-MM-DD]
+```
+
+The `-now` flag exists so tests can pin windowed numbers. Production callers should omit it (defaults to `time.Now()`).
+
+### Outputs
+
+- `-format md` (default): a single markdown document on stdout. Sections: Headline, Demographics, Cardiovascular (HR planning + zones + per-metric windowed stats + RHR/VO2 placement), Body composition (BMI/BMR/TDEE), Activity (step/distance/kcal/exercise windows + step buckets + steps-by-year), Workouts (by type + last-90d + per-session aggregates), Sleep, Other (SpO2/audio/respiratory), Trends, Caveats.
+- `-format json`: the full `Report` struct, indented. Useful for testing or downstream tools.
+
+### Memory
+
+Holds the raw HR sample slice in memory (~6 MB for 250k samples) so it can compute percentiles and the all-time HR-zone histogram. Other metrics are kept as `[]DateValue` (date + numeric value); a multi-year export sits comfortably under 100 MB resident.
+
+### Extending the analyzer
+
+To add a new metric:
+
+1. Append a slice to `AnalyzerSink` (`internal/healthanalyze/sink.go`) and add a `case` to `EmitRecord` (or `EmitWorkoutStatistic`) that captures it.
+2. Add a `WindowStat` field to `Report` in `types.go`.
+3. Compute the windows in `Build` (`aggregate.go`) using `windowStats`.
+4. Render it in the appropriate section in `render.go`.
+5. Extend `testdata/analyze_fixture.xml` and `aggregate_test.go` with at least one assertion.
+
+To change a placement table (RHR or VO2 max norms): edit `norms.go`. The bands are intentionally explicit `{Lo, Hi, Label}` triples so they're easy to read and update.
+
+To change windowing: every window-start is computed once at the top of `Build` from the supplied `now`. Adding a new window means adding a constant there and an entry to `windowStats`'s output slice.
+
+### Verification
+
+```
+go test ./...                                               # all packages
+go test ./internal/healthanalyze -run TestRender -v         # markdown rendering smoke
+go run ./cmd/healthanalyze -input testdata/analyze_fixture.xml -age 30 -sex M -height-cm 175 -weight-kg 70 -now 2024-06-01
+```

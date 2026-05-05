@@ -1,0 +1,11 @@
+# Apple Health raw export — contains PII/PHI, never commit
+apple_health_export/
+
+# macOS
+.DS_Store
+
+# Go build artifacts
+/healthparse
+/cmd/healthparse/healthparse
+*.test
+*.out

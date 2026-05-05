@@ -1,37 +1,42 @@
 # health
 
-A small Go CLI that streams an Apple Health `export.xml` and emits agent-friendly line-delimited JSON. The parser uses a streaming `encoding/xml` decoder so memory stays bounded regardless of export size, and ships with table-driven tests against a tiny synthetic fixture in `testdata/`. Designed so downstream agents work from normalized NDJSON rather than the raw multi-hundred-megabyte XML file.
+Two Go CLIs over an Apple Health `export.xml`:
+
+- **`healthparse`** — streams the XML and emits agent-friendly line-delimited JSON. The parser uses a streaming `encoding/xml` decoder so memory stays bounded regardless of export size. Use this when you want to grep / `jq` raw normalized records.
+- **`healthanalyze`** — wraps the same parser with an in-memory aggregator and renders a personalized markdown report (heart-rate zones, RHR/VO2 norm placement, BMI, BMR, TDEE, activity windows, sleep, workouts, trends). Use this when you want a finished report, not raw rows.
+
+Both ship with table-driven tests against synthetic fixtures in `testdata/`.
 
 ## Quickstart
 
-### 1. Build / Test
+### Build / Test
 
 ```
 go test ./...
-go build ./cmd/healthparse   # optional: produces ./healthparse binary
 ```
 
-### 2. Run on the fixture
-
-A quick sanity check against the synthetic fixture (expect three lines: one `record`, one `workout`, one `activitySummary`):
+### Parse XML to NDJSON
 
 ```
-go run ./cmd/healthparse -input testdata/minimal_export.xml | head
+go run ./cmd/healthparse -input testdata/minimal_export.xml | head     # sanity check
+go run ./cmd/healthparse > /tmp/health.ndjson                          # real export
 ```
 
-### 3. Run on your real export
+Default `-input` is `apple_health_export/export.xml`. Expect ~15–20s on a 500MB export.
 
-Unzip your Apple Health export so that `apple_health_export/export.xml` exists at the repo root, then:
+### Analyze and render a report
 
 ```
-go run ./cmd/healthparse > health.ndjson
+go run ./cmd/healthanalyze \
+  -input apple_health_export/export.xml \
+  -age $HEALTH_AGE -sex $HEALTH_SEX -height-cm $HEALTH_HEIGHT_CM -weight-kg $HEALTH_WEIGHT_KG
 ```
 
-Expect this to take a moment for a 500MB+ file. Progress is silent in v1 — there is no progress bar. The default `-input` path is `apple_health_export/export.xml`; pass `-input <path>` to override.
+Required flags: `-age`, `-sex`, `-height-cm`. Weight is optional — falls back to the latest `BodyMass` record. Output is markdown to stdout (`-format json` for the structured `Report` object). Takes ~6–8s end-to-end.
 
 ## Privacy
 
-The Apple Health export and the parsed NDJSON are both sensitive (health and identifying metadata). Do not commit `apple_health_export/` or any `*.ndjson` outputs. Prefer writing output under `/tmp`. See `AGENTS.md` for the full guidance.
+The Apple Health export and any parsed NDJSON are sensitive (health + identifying metadata). Do not commit `apple_health_export/` or any `*.ndjson` outputs. Prefer writing NDJSON under `/tmp` and deleting after use. The analyzer holds aggregates in memory only — nothing is written to disk. See `AGENTS.md` for the full guidance.
 
 ## More
 

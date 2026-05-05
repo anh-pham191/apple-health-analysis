@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_NZ">
+  <ExportDate value="2024-06-01 12:00:00 +1200"/>
+
+  <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Test" sourceVersion="1" unit="count/min"
+    creationDate="2024-05-25 10:00:00 +1200" startDate="2024-05-25 10:00:00 +1200" endDate="2024-05-25 10:00:00 +1200" value="50"/>
+  <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Test" sourceVersion="1" unit="count/min"
+    creationDate="2024-05-25 10:01:00 +1200" startDate="2024-05-25 10:01:00 +1200" endDate="2024-05-25 10:01:00 +1200" value="60"/>
+  <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Test" sourceVersion="1" unit="count/min"
+    creationDate="2024-05-25 10:02:00 +1200" startDate="2024-05-25 10:02:00 +1200" endDate="2024-05-25 10:02:00 +1200" value="80"/>
+  <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Test" sourceVersion="1" unit="count/min"
+    creationDate="2024-05-25 10:03:00 +1200" startDate="2024-05-25 10:03:00 +1200" endDate="2024-05-25 10:03:00 +1200" value="130"/>
+  <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Test" sourceVersion="1" unit="count/min"
+    creationDate="2024-05-25 10:04:00 +1200" startDate="2024-05-25 10:04:00 +1200" endDate="2024-05-25 10:04:00 +1200" value="180"/>
+
+  <Record type="HKQuantityTypeIdentifierRestingHeartRate" sourceName="Test" sourceVersion="1" unit="count/min"
+    creationDate="2024-05-15 08:00:00 +1200" startDate="2024-05-15 08:00:00 +1200" endDate="2024-05-15 08:00:00 +1200" value="60"/>
+  <Record type="HKQuantityTypeIdentifierRestingHeartRate" sourceName="Test" sourceVersion="1" unit="count/min"
+    creationDate="2024-05-20 08:00:00 +1200" startDate="2024-05-20 08:00:00 +1200" endDate="2024-05-20 08:00:00 +1200" value="62"/>
+  <Record type="HKQuantityTypeIdentifierRestingHeartRate" sourceName="Test" sourceVersion="1" unit="count/min"
+    creationDate="2024-05-25 08:00:00 +1200" startDate="2024-05-25 08:00:00 +1200" endDate="2024-05-25 08:00:00 +1200" value="64"/>
+
+  <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Test" sourceVersion="1" unit="ms"
+    creationDate="2024-05-15 03:00:00 +1200" startDate="2024-05-15 03:00:00 +1200" endDate="2024-05-15 03:00:00 +1200" value="35"/>
+  <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Test" sourceVersion="1" unit="ms"
+    creationDate="2024-05-20 03:00:00 +1200" startDate="2024-05-20 03:00:00 +1200" endDate="2024-05-20 03:00:00 +1200" value="40"/>
+  <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Test" sourceVersion="1" unit="ms"
+    creationDate="2024-05-25 03:00:00 +1200" startDate="2024-05-25 03:00:00 +1200" endDate="2024-05-25 03:00:00 +1200" value="45"/>
+
+  <Record type="HKQuantityTypeIdentifierVO2Max" sourceName="Test" sourceVersion="1" unit="mL/min·kg"
+    creationDate="2024-04-01 10:00:00 +1200" startDate="2024-04-01 10:00:00 +1200" endDate="2024-04-01 10:00:00 +1200" value="40"/>
+  <Record type="HKQuantityTypeIdentifierVO2Max" sourceName="Test" sourceVersion="1" unit="mL/min·kg"
+    creationDate="2024-05-01 10:00:00 +1200" startDate="2024-05-01 10:00:00 +1200" endDate="2024-05-01 10:00:00 +1200" value="42"/>
+
+  <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Test" sourceVersion="1" unit="count"
+    creationDate="2024-05-25 12:00:00 +1200" startDate="2024-05-25 12:00:00 +1200" endDate="2024-05-25 12:30:00 +1200" value="5000"/>
+  <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Test" sourceVersion="1" unit="count"
+    creationDate="2024-05-25 18:00:00 +1200" startDate="2024-05-25 18:00:00 +1200" endDate="2024-05-25 18:30:00 +1200" value="3000"/>
+
+  <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Test" sourceVersion="1" unit="kg"
+    creationDate="2024-05-01 09:00:00 +1200" startDate="2024-05-01 09:00:00 +1200" endDate="2024-05-01 09:00:00 +1200" value="70"/>
+
+  <Record type="HKQuantityTypeIdentifierBloodPressureSystolic" sourceName="Test" sourceVersion="1" unit="mmHg"
+    creationDate="2024-05-15 09:00:00 +1200" startDate="2024-05-15 09:00:00 +1200" endDate="2024-05-15 09:00:00 +1200" value="118"/>
+  <Record type="HKQuantityTypeIdentifierBloodPressureDiastolic" sourceName="Test" sourceVersion="1" unit="mmHg"
+    creationDate="2024-05-15 09:00:00 +1200" startDate="2024-05-15 09:00:00 +1200" endDate="2024-05-15 09:00:00 +1200" value="76"/>
+
+  <Record type="HKQuantityTypeIdentifierOxygenSaturation" sourceName="Test" sourceVersion="1" unit="%"
+    creationDate="2024-05-25 22:00:00 +1200" startDate="2024-05-25 22:00:00 +1200" endDate="2024-05-25 22:00:00 +1200" value="0.97"/>
+  <Record type="HKQuantityTypeIdentifierOxygenSaturation" sourceName="Test" sourceVersion="1" unit="%"
+    creationDate="2024-05-26 22:00:00 +1200" startDate="2024-05-26 22:00:00 +1200" endDate="2024-05-26 22:00:00 +1200" value="0.92"/>
+
+  <Record type="HKQuantityTypeIdentifierBasalEnergyBurned" sourceName="Test" sourceVersion="1" unit="kJ"
+    creationDate="2024-05-25 12:00:00 +1200" startDate="2024-05-25 12:00:00 +1200" endDate="2024-05-25 12:30:00 +1200" value="6276"/>
+
+  <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Test" sourceVersion="1"
+    value="HKCategoryValueSleepAnalysisAsleepCore"
+    creationDate="2024-05-26 06:00:00 +1200" startDate="2024-05-25 23:00:00 +1200" endDate="2024-05-26 03:00:00 +1200"/>
+  <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Test" sourceVersion="1"
+    value="HKCategoryValueSleepAnalysisAsleepDeep"
+    creationDate="2024-05-26 06:00:00 +1200" startDate="2024-05-26 03:00:00 +1200" endDate="2024-05-26 04:00:00 +1200"/>
+  <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Test" sourceVersion="1"
+    value="HKCategoryValueSleepAnalysisAsleepREM"
+    creationDate="2024-05-26 06:00:00 +1200" startDate="2024-05-26 04:00:00 +1200" endDate="2024-05-26 06:00:00 +1200"/>
+
+  <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="30.0" durationUnit="min"
+    sourceName="Test" sourceVersion="1"
+    creationDate="2024-05-25 16:00:00 +1200" startDate="2024-05-25 16:00:00 +1200" endDate="2024-05-25 16:30:00 +1200">
+    <WorkoutStatistics type="HKQuantityTypeIdentifierHeartRate" startDate="2024-05-25 16:00:00 +1200"
+      endDate="2024-05-25 16:30:00 +1200" average="150" minimum="120" maximum="180" unit="count/min"/>
+    <WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" startDate="2024-05-25 16:00:00 +1200"
+      endDate="2024-05-25 16:30:00 +1200" sum="5.2" unit="km"/>
+    <WorkoutStatistics type="HKQuantityTypeIdentifierActiveEnergyBurned" startDate="2024-05-25 16:00:00 +1200"
+      endDate="2024-05-25 16:30:00 +1200" sum="320" unit="Cal"/>
+  </Workout>
+
+  <Workout workoutActivityType="HKWorkoutActivityTypeWalking" duration="20.0" durationUnit="min"
+    sourceName="Test" sourceVersion="1"
+    creationDate="2024-05-20 10:00:00 +1200" startDate="2024-05-20 10:00:00 +1200" endDate="2024-05-20 10:20:00 +1200"/>
+
+  <ActivitySummary dateComponents="2024-05-25" activeEnergyBurned="320" activeEnergyBurnedGoal="500"
+    appleExerciseTime="35" appleExerciseTimeGoal="30" appleStandHours="10" appleStandHoursGoal="12"/>
+  <ActivitySummary dateComponents="2024-05-26" activeEnergyBurned="100" activeEnergyBurnedGoal="500"
+    appleExerciseTime="0" appleExerciseTimeGoal="30" appleStandHours="6" appleStandHoursGoal="12"/>
+</HealthData>
