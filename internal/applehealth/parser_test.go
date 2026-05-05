@@ -72,7 +72,7 @@ func (s *firstRecordSink) EmitActivitySummary(context.Context, applehealth.Activ
 func (s *firstRecordSink) Close() error { return nil }
 
 func TestParseEmitsExpectedRecordFields(t *testing.T) {
-	f, err := os.Open("../../testdata/minimal_export.xml")
+	f, err := os.Open("../../testdata/realistic_export.xml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,6 +93,9 @@ func TestParseEmitsExpectedRecordFields(t *testing.T) {
 	}
 	if sink.Record.Value != "60" {
 		t.Fatalf("Value: got %q, want %q", sink.Record.Value, "60")
+	}
+	if want := "<<HKDevice: 0x123>, name:Apple Watch>"; sink.Record.Device != want {
+		t.Fatalf("Device: got %q, want %q", sink.Record.Device, want)
 	}
 }
 
@@ -284,6 +287,21 @@ func TestParseEmitsExpectedWorkoutFields(t *testing.T) {
 	if sink.Workout.DurationUnit != "min" {
 		t.Fatalf("DurationUnit: got %q, want min", sink.Workout.DurationUnit)
 	}
+	if sink.Workout.TotalDistance != "1.5" {
+		t.Fatalf("TotalDistance: got %q, want 1.5", sink.Workout.TotalDistance)
+	}
+	if sink.Workout.TotalDistanceUnit != "km" {
+		t.Fatalf("TotalDistanceUnit: got %q, want km", sink.Workout.TotalDistanceUnit)
+	}
+	if sink.Workout.TotalEnergyBurned != "85" {
+		t.Fatalf("TotalEnergyBurned: got %q, want 85", sink.Workout.TotalEnergyBurned)
+	}
+	if sink.Workout.TotalEnergyBurnedUnit != "kcal" {
+		t.Fatalf("TotalEnergyBurnedUnit: got %q, want kcal", sink.Workout.TotalEnergyBurnedUnit)
+	}
+	if want := "<<HKDevice: 0x123>, name:Apple Watch>"; sink.Workout.Device != want {
+		t.Fatalf("Device: got %q, want %q", sink.Workout.Device, want)
+	}
 }
 
 type firstActivitySummarySink struct {
@@ -326,6 +344,27 @@ func TestParseEmitsExpectedActivitySummaryFields(t *testing.T) {
 	}
 	if sink.Summary.ActiveEnergyBurnedGoal != "200" {
 		t.Fatalf("ActiveEnergyBurnedGoal: got %q, want 200", sink.Summary.ActiveEnergyBurnedGoal)
+	}
+	if sink.Summary.ActiveEnergyBurnedUnit != "kcal" {
+		t.Fatalf("ActiveEnergyBurnedUnit: got %q, want kcal", sink.Summary.ActiveEnergyBurnedUnit)
+	}
+	if sink.Summary.AppleMoveTime != "35" {
+		t.Fatalf("AppleMoveTime: got %q, want 35", sink.Summary.AppleMoveTime)
+	}
+	if sink.Summary.AppleMoveTimeGoal != "60" {
+		t.Fatalf("AppleMoveTimeGoal: got %q, want 60", sink.Summary.AppleMoveTimeGoal)
+	}
+	if sink.Summary.AppleExerciseTime != "20" {
+		t.Fatalf("AppleExerciseTime: got %q, want 20", sink.Summary.AppleExerciseTime)
+	}
+	if sink.Summary.AppleExerciseTimeGoal != "30" {
+		t.Fatalf("AppleExerciseTimeGoal: got %q, want 30", sink.Summary.AppleExerciseTimeGoal)
+	}
+	if sink.Summary.AppleStandHours != "9" {
+		t.Fatalf("AppleStandHours: got %q, want 9", sink.Summary.AppleStandHours)
+	}
+	if sink.Summary.AppleStandHoursGoal != "12" {
+		t.Fatalf("AppleStandHoursGoal: got %q, want 12", sink.Summary.AppleStandHoursGoal)
 	}
 }
 

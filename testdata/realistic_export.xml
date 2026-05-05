@@ -10,11 +10,15 @@
   <ExportDate value="2026-05-05 15:00:00 +1200"/>
   <Me HKCharacteristicTypeIdentifierBiologicalSex="HKBiologicalSexNotSet" HKCharacteristicTypeIdentifierBloodType="HKBloodTypeNotSet"/>
   <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Watch" sourceVersion="10.0" unit="count/min"
+    device="&lt;&lt;HKDevice: 0x123&gt;, name:Apple Watch&gt;"
     creationDate="2024-01-01 10:00:00 +1200" startDate="2024-01-01 10:00:00 +1200" endDate="2024-01-01 10:00:00 +1200" value="60"/>
   <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Phone" sourceVersion="17.0" unit="count"
+    device="&lt;&lt;HKDevice: 0x456&gt;, name:iPhone&gt;"
     creationDate="2024-01-01 11:00:00 +1200" startDate="2024-01-01 10:55:00 +1200" endDate="2024-01-01 11:00:00 +1200" value="120"/>
   <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="10.0" durationUnit="min"
-    sourceName="Watch" sourceVersion="10.0" creationDate="2024-01-01 10:00:00 +1200"
+    totalDistance="1.5" totalDistanceUnit="km" totalEnergyBurned="85" totalEnergyBurnedUnit="kcal"
+    sourceName="Watch" sourceVersion="10.0" device="&lt;&lt;HKDevice: 0x123&gt;, name:Apple Watch&gt;"
+    creationDate="2024-01-01 10:00:00 +1200"
     startDate="2024-01-01 10:00:00 +1200" endDate="2024-01-01 10:15:00 +1200">
     <MetadataEntry key="HKIndoorWorkout" value="0"/>
     <WorkoutEvent type="HKWorkoutEventTypePause" date="2024-01-01 10:05:00 +1200"/>
@@ -24,5 +28,7 @@
     <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Watch" sourceVersion="10.0" unit="count/min"
       creationDate="2024-01-01 12:00:00 +1200" startDate="2024-01-01 12:00:00 +1200" endDate="2024-01-01 12:00:00 +1200" value="72"/>
   </Correlation>
-  <ActivitySummary dateComponents="2024-01-01" activeEnergyBurned="100" activeEnergyBurnedGoal="200"/>
+  <ActivitySummary dateComponents="2024-01-01" activeEnergyBurned="100" activeEnergyBurnedGoal="200"
+    activeEnergyBurnedUnit="kcal" appleMoveTime="35" appleMoveTimeGoal="60"
+    appleExerciseTime="20" appleExerciseTimeGoal="30" appleStandHours="9" appleStandHoursGoal="12"/>
 </HealthData>

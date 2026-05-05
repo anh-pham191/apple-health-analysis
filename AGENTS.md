@@ -34,9 +34,10 @@ The shape is **flat**: `kind` and the payload fields live at the top level of th
 
 Field names are camelCase and match the attribute names Apple emits in the XML:
 
-- Common: `type`, `unit`, `value`, `startDate`, `endDate`, `creationDate`, `sourceName`, `sourceVersion`
-- Workout: `workoutActivityType`, `duration`, `durationUnit`
-- ActivitySummary: `dateComponents`, `activeEnergyBurned`, `activeEnergyBurnedGoal`
+- Common (Record + Workout): `type` / `workoutActivityType`, `sourceName`, `sourceVersion`, `device`, `creationDate`, `startDate`, `endDate`
+- Record: `unit`, `value`
+- Workout: `duration`, `durationUnit`, `totalDistance`, `totalDistanceUnit`, `totalEnergyBurned`, `totalEnergyBurnedUnit`
+- ActivitySummary: `dateComponents`, `activeEnergyBurned`, `activeEnergyBurnedGoal`, `activeEnergyBurnedUnit`, `appleMoveTime`, `appleMoveTimeGoal`, `appleExerciseTime`, `appleExerciseTimeGoal`, `appleStandHours`, `appleStandHoursGoal`
 
 Fields tagged `omitempty` are dropped when the source attribute is missing — they will not appear on that line at all. Do not assume every field is present on every line; filter defensively.
 
