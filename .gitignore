@@ -1,5 +1,9 @@
 # Apple Health raw export — contains PII/PHI, never commit
 apple_health_export/
+*.zip
+
+# Parser output — also PHI
+*.ndjson
 
 # macOS
 .DS_Store
