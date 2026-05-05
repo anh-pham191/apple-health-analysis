@@ -62,7 +62,7 @@ Each line is one JSON object. Recommended envelope:
 
 - [ ] **Step 1: Initialize module**
 
-Run from repo root (`<repo-root>`):
+Run from the repo root:
 
 ```bash
 go mod init health
