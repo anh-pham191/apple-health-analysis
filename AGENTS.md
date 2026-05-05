@@ -1,0 +1,97 @@
+# AGENTS.md
+
+Handoff contract for downstream humans and agents working with `healthparse`.
+
+## Purpose
+
+`healthparse` streams an Apple Health `export.xml` into NDJSON so downstream tools and agents can work on grep-friendly normalized data instead of a single 500MB+ XML blob. The parser uses `encoding/xml` in streaming mode (`xml.Decoder` + `Token`/`DecodeElement`/`Skip`) so memory stays bounded regardless of input size, and writes one JSON object per line to stdout.
+
+## Inputs
+
+- Flag: `-input <path>` (default `apple_health_export/export.xml`).
+- Stdin is not supported in v1; pass a file path.
+- The real Apple export is typically several hundred MB; expect the run to take a moment. There is no progress bar.
+
+## Outputs
+
+NDJSON to stdout, one JSON object per line. Three `kind` values are emitted:
+
+- `record` — one per `<Record>` element
+- `workout` — one per `<Workout>` element
+- `activitySummary` — one per `<ActivitySummary>` element
+
+Verified example line (from `testdata/minimal_export.xml`):
+
+```
+{"kind":"record","type":"HKQuantityTypeIdentifierHeartRate","sourceName":"Test","sourceVersion":"1","unit":"count/min","creationDate":"2024-01-01 10:00:00 +1200","startDate":"2024-01-01 10:00:00 +1200","endDate":"2024-01-01 10:00:00 +1200","value":"60"}
+```
+
+### Shape
+
+The shape is **flat**: `kind` and the payload fields live at the top level of the same object (the implementation uses three wrapper envelopes that embed the per-kind struct). There is no nested `record:` / `workout:` object.
+
+### Field names
+
+Field names are camelCase and match the attribute names Apple emits in the XML:
+
+- Common: `type`, `unit`, `value`, `startDate`, `endDate`, `creationDate`, `sourceName`, `sourceVersion`
+- Workout: `workoutActivityType`, `duration`, `durationUnit`
+- ActivitySummary: `dateComponents`, `activeEnergyBurned`, `activeEnergyBurnedGoal`
+
+Fields tagged `omitempty` are dropped when the source attribute is missing — they will not appear on that line at all. Do not assume every field is present on every line; filter defensively.
+
+## Verification
+
+Run from repo root:
+
+```
+go test ./... -count=1
+go run ./cmd/healthparse -input testdata/minimal_export.xml | wc -l   # expect 3
+go run ./cmd/healthparse -input testdata/minimal_export.xml | head -1 # expect a record line
+```
+
+For real-export verification (writes to `/tmp` to keep parsed PHI out of the repo):
+
+```
+go run ./cmd/healthparse > /tmp/health.ndjson
+wc -l /tmp/health.ndjson
+jq -c '.kind' /tmp/health.ndjson | sort | uniq -c
+```
+
+`jq` is optional. A pure-grep equivalent:
+
+```
+grep -c '"kind":"record"' /tmp/health.ndjson
+grep -c '"kind":"workout"' /tmp/health.ndjson
+grep -c '"kind":"activitySummary"' /tmp/health.ndjson
+```
+
+## Privacy / integrity
+
+The Apple Health export is health and identifying data. Three rules:
+
+1. `apple_health_export/` MUST NOT be committed. It is already listed in `.gitignore`; do not remove that entry.
+2. Parsed NDJSON output is still sensitive. `sourceName` can include device names, and timestamps reveal behavioral patterns. Treat output files as PHI: write them to `/tmp` or another directory excluded from cloud sync and backup.
+3. Do not paste output (raw lines, screenshots, or examples) into shared chats, issue trackers, or pastebins without redaction. The synthetic fixture in `testdata/minimal_export.xml` is safe to share.
+
+## Extending the parser
+
+To handle a new XML element kind:
+
+1. Add a new method to the `Sink` interface in `internal/applehealth/sink.go` (e.g. `EmitWorkoutRoute`).
+2. Add the corresponding struct with `xml:",attr"` tags in `internal/applehealth/types.go`.
+3. Add a `case` in the parser switch in `internal/applehealth/parser.go` and an envelope wrapper in `internal/applehealth/jsonl_sink.go`.
+4. Extend `testdata/minimal_export.xml` and `parser_test.go` to cover it.
+
+To add a new output format (SQLite, Parquet, partitioned files): implement the `Sink` interface in a new file under `internal/applehealth/` and wire it into `cmd/healthparse/main.go` behind a CLI flag.
+
+See `docs/superpowers/plans/2026-05-05-apple-health-go-parser.md`, "Future extensions" table, for the YAGNI list and triggers.
+
+## What NOT to commit
+
+- `apple_health_export/` (the raw export directory)
+- Any `*.ndjson` produced by running the CLI on real data
+- ECG CSV sidecars and GPX route files from the export
+- Screenshots or pasted lines containing real values
+
+The fixture in `testdata/minimal_export.xml` is synthetic and safe to commit.

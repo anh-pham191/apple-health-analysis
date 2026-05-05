@@ -4,4 +4,36 @@ A small Go CLI that streams an Apple Health `export.xml` and emits agent-friendl
 
 ## Quickstart
 
-TODO: Quickstart will be filled in by Task 7 (build, test, and run-on-real-export commands plus output redirection).
+### 1. Build / Test
+
+```
+go test ./...
+go build ./cmd/healthparse   # optional: produces ./healthparse binary
+```
+
+### 2. Run on the fixture
+
+A quick sanity check against the synthetic fixture (expect three lines: one `record`, one `workout`, one `activitySummary`):
+
+```
+go run ./cmd/healthparse -input testdata/minimal_export.xml | head
+```
+
+### 3. Run on your real export
+
+Unzip your Apple Health export so that `apple_health_export/export.xml` exists at the repo root, then:
+
+```
+go run ./cmd/healthparse > health.ndjson
+```
+
+Expect this to take a moment for a 500MB+ file. Progress is silent in v1 — there is no progress bar. The default `-input` path is `apple_health_export/export.xml`; pass `-input <path>` to override.
+
+## Privacy
+
+The Apple Health export and the parsed NDJSON are both sensitive (health and identifying metadata). Do not commit `apple_health_export/` or any `*.ndjson` outputs. Prefer writing output under `/tmp`. See `AGENTS.md` for the full guidance.
+
+## More
+
+- `AGENTS.md` — agent/automation contract: inputs, output schema, verification commands, extension points.
+- `docs/superpowers/plans/2026-05-05-apple-health-go-parser.md` — design rationale and future-extension triggers.
