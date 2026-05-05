@@ -6,6 +6,17 @@ import (
 	"io"
 )
 
+type recordWithChildren struct {
+	Record
+	MetadataEntries []MetadataEntry `xml:"MetadataEntry"`
+}
+
+type workoutWithChildren struct {
+	Workout
+	MetadataEntries   []MetadataEntry    `xml:"MetadataEntry"`
+	WorkoutStatistics []WorkoutStatistic `xml:"WorkoutStatistics"`
+}
+
 func Parse(ctx context.Context, r io.Reader, sink Sink) error {
 	dec := xml.NewDecoder(r)
 	for {
@@ -30,20 +41,50 @@ func Parse(ctx context.Context, r io.Reader, sink Sink) error {
 
 		switch se.Name.Local {
 		case "Record":
-			var rec Record
-			if err := dec.DecodeElement(&rec, &se); err != nil {
+			var rwc recordWithChildren
+			if err := dec.DecodeElement(&rwc, &se); err != nil {
 				return err
 			}
-			if err := sink.EmitRecord(ctx, rec); err != nil {
+			if err := sink.EmitRecord(ctx, rwc.Record); err != nil {
 				return err
+			}
+			for _, m := range rwc.MetadataEntries {
+				if err := sink.EmitMetadata(ctx, MetadataEvent{
+					ParentKind:      "record",
+					ParentStartDate: rwc.Record.StartDate,
+					ParentType:      rwc.Record.Type,
+					Key:             m.Key,
+					Value:           m.Value,
+				}); err != nil {
+					return err
+				}
 			}
 		case "Workout":
-			var w Workout
-			if err := dec.DecodeElement(&w, &se); err != nil {
+			var wwc workoutWithChildren
+			if err := dec.DecodeElement(&wwc, &se); err != nil {
 				return err
 			}
-			if err := sink.EmitWorkout(ctx, w); err != nil {
+			if err := sink.EmitWorkout(ctx, wwc.Workout); err != nil {
 				return err
+			}
+			for _, m := range wwc.MetadataEntries {
+				if err := sink.EmitMetadata(ctx, MetadataEvent{
+					ParentKind:      "workout",
+					ParentStartDate: wwc.Workout.StartDate,
+					Key:             m.Key,
+					Value:           m.Value,
+				}); err != nil {
+					return err
+				}
+			}
+			for _, ws := range wwc.WorkoutStatistics {
+				if err := sink.EmitWorkoutStatistic(ctx, WorkoutStatisticEvent{
+					WorkoutStartDate:    wwc.Workout.StartDate,
+					WorkoutActivityType: wwc.Workout.WorkoutActivityType,
+					WorkoutStatistic:    ws,
+				}); err != nil {
+					return err
+				}
 			}
 		case "ActivitySummary":
 			var a ActivitySummary

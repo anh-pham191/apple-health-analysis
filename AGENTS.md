@@ -14,11 +14,13 @@ Handoff contract for downstream humans and agents working with `healthparse`.
 
 ## Outputs
 
-NDJSON to stdout, one JSON object per line. Three `kind` values are emitted:
+NDJSON to stdout, one JSON object per line. Five `kind` values are emitted:
 
 - `record` — one per `<Record>` element
 - `workout` — one per `<Workout>` element
 - `activitySummary` — one per `<ActivitySummary>` element
+- `metadata` — one per `<MetadataEntry>` child of a `<Record>` or `<Workout>`
+- `workoutStatistic` — one per `<WorkoutStatistics>` child of a `<Workout>`
 
 Verified example line (from `testdata/minimal_export.xml`):
 
@@ -38,8 +40,28 @@ Field names are camelCase and match the attribute names Apple emits in the XML:
 - Record: `unit`, `value`
 - Workout: `duration`, `durationUnit`, `totalDistance`, `totalDistanceUnit`, `totalEnergyBurned`, `totalEnergyBurnedUnit`
 - ActivitySummary: `dateComponents`, `activeEnergyBurned`, `activeEnergyBurnedGoal`, `activeEnergyBurnedUnit`, `appleMoveTime`, `appleMoveTimeGoal`, `appleExerciseTime`, `appleExerciseTimeGoal`, `appleStandHours`, `appleStandHoursGoal`
+- metadata: `parentKind` (`record` or `workout`), `parentStartDate`, `parentType` (records only), `key`, `value`
+- workoutStatistic: `workoutStartDate`, `workoutActivityType`, `type`, `startDate`, `endDate`, `average`, `minimum`, `maximum`, `sum`, `unit`
 
 Fields tagged `omitempty` are dropped when the source attribute is missing — they will not appear on that line at all. Do not assume every field is present on every line; filter defensively.
+
+### Joining children to parents
+
+`metadata` and `workoutStatistic` lines are flat NDJSON like everything else; they carry FK-style fields so consumers can reattach them to their parent without nested objects:
+
+- `metadata` carries `parentKind` + `parentStartDate`. For records it also carries `parentType` (the HKType identifier of the parent Record), so you can filter "metadata for HR readings only" without joining first. Workout metadata omits `parentType` — workouts join via `parentStartDate` against `workoutStartDate`.
+- `workoutStatistic` carries `workoutStartDate` + `workoutActivityType`, both copied verbatim from the parent `<Workout>`.
+
+Example — extract per-workout total km:
+
+```
+jq -c 'select(.kind=="workoutStatistic" and .type=="HKQuantityTypeIdentifierDistanceWalkingRunning") | {workoutStartDate, sum, unit}' /tmp/health.ndjson
+```
+
+### Gotchas
+
+- **All `value` / numeric fields are strings.** The XML attributes come through as opaque CDATA, so `sum`, `value`, `average`, etc. are all JSON strings. Use `| tonumber` in jq when arithmetic is needed.
+- **Date format is `"YYYY-MM-DD HH:MM:SS ±HHMM"` (space-separated, not RFC3339).** Apple uses a single space between date and time and no `T`. Slice `.startDate[0:10]` to get the calendar date as a key.
 
 ## Verification
 

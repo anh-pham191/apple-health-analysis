@@ -28,6 +28,36 @@ type Workout struct {
 	EndDate               string `xml:"endDate,attr" json:"endDate,omitempty"`
 }
 
+type WorkoutStatistic struct {
+	Type      string `xml:"type,attr" json:"type"`
+	StartDate string `xml:"startDate,attr" json:"startDate,omitempty"`
+	EndDate   string `xml:"endDate,attr" json:"endDate,omitempty"`
+	Average   string `xml:"average,attr" json:"average,omitempty"`
+	Minimum   string `xml:"minimum,attr" json:"minimum,omitempty"`
+	Maximum   string `xml:"maximum,attr" json:"maximum,omitempty"`
+	Sum       string `xml:"sum,attr" json:"sum,omitempty"`
+	Unit      string `xml:"unit,attr" json:"unit,omitempty"`
+}
+
+type MetadataEntry struct {
+	Key   string `xml:"key,attr" json:"key"`
+	Value string `xml:"value,attr" json:"value"`
+}
+
+type MetadataEvent struct {
+	ParentKind      string `json:"parentKind"`
+	ParentStartDate string `json:"parentStartDate"`
+	ParentType      string `json:"parentType,omitempty"`
+	Key             string `json:"key"`
+	Value           string `json:"value"`
+}
+
+type WorkoutStatisticEvent struct {
+	WorkoutStartDate    string `json:"workoutStartDate"`
+	WorkoutActivityType string `json:"workoutActivityType"`
+	WorkoutStatistic
+}
+
 type ActivitySummary struct {
 	DateComponents         string `xml:"dateComponents,attr" json:"dateComponents,omitempty"`
 	ActiveEnergyBurned     string `xml:"activeEnergyBurned,attr" json:"activeEnergyBurned,omitempty"`

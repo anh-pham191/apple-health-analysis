@@ -11,7 +11,7 @@ import (
 )
 
 type countingSink struct {
-	records, workouts, summaries int
+	records, workouts, summaries, metadata, workoutStatistics int
 }
 
 func (c *countingSink) EmitRecord(context.Context, applehealth.Record) error {
@@ -26,6 +26,16 @@ func (c *countingSink) EmitWorkout(context.Context, applehealth.Workout) error {
 
 func (c *countingSink) EmitActivitySummary(context.Context, applehealth.ActivitySummary) error {
 	c.summaries++
+	return nil
+}
+
+func (c *countingSink) EmitMetadata(context.Context, applehealth.MetadataEvent) error {
+	c.metadata++
+	return nil
+}
+
+func (c *countingSink) EmitWorkoutStatistic(context.Context, applehealth.WorkoutStatisticEvent) error {
+	c.workoutStatistics++
 	return nil
 }
 
@@ -66,6 +76,14 @@ func (s *firstRecordSink) EmitWorkout(context.Context, applehealth.Workout) erro
 }
 
 func (s *firstRecordSink) EmitActivitySummary(context.Context, applehealth.ActivitySummary) error {
+	return nil
+}
+
+func (s *firstRecordSink) EmitMetadata(context.Context, applehealth.MetadataEvent) error {
+	return nil
+}
+
+func (s *firstRecordSink) EmitWorkoutStatistic(context.Context, applehealth.WorkoutStatisticEvent) error {
 	return nil
 }
 
@@ -123,6 +141,12 @@ func TestParseRealisticFixture(t *testing.T) {
 	if sink.summaries != 1 {
 		t.Fatalf("summaries: got %d, want 1", sink.summaries)
 	}
+	if sink.metadata != 3 {
+		t.Fatalf("metadata: got %d, want 3 (1 from Record1 + 2 from Workout)", sink.metadata)
+	}
+	if sink.workoutStatistics != 2 {
+		t.Fatalf("workoutStatistics: got %d, want 2", sink.workoutStatistics)
+	}
 }
 
 func TestParseHandlesDOCTYPEAndComments(t *testing.T) {
@@ -164,6 +188,12 @@ func (s *cancelOnFirstRecordSink) EmitWorkout(context.Context, applehealth.Worko
 	return nil
 }
 func (s *cancelOnFirstRecordSink) EmitActivitySummary(context.Context, applehealth.ActivitySummary) error {
+	return nil
+}
+func (s *cancelOnFirstRecordSink) EmitMetadata(context.Context, applehealth.MetadataEvent) error {
+	return nil
+}
+func (s *cancelOnFirstRecordSink) EmitWorkoutStatistic(context.Context, applehealth.WorkoutStatisticEvent) error {
 	return nil
 }
 func (s *cancelOnFirstRecordSink) Close() error { return nil }
@@ -222,7 +252,11 @@ func (s *erroringSink) EmitRecord(context.Context, applehealth.Record) error {
 }
 func (s *erroringSink) EmitWorkout(context.Context, applehealth.Workout) error         { return nil }
 func (s *erroringSink) EmitActivitySummary(context.Context, applehealth.ActivitySummary) error { return nil }
-func (s *erroringSink) Close() error                                                   { return nil }
+func (s *erroringSink) EmitMetadata(context.Context, applehealth.MetadataEvent) error  { return nil }
+func (s *erroringSink) EmitWorkoutStatistic(context.Context, applehealth.WorkoutStatisticEvent) error {
+	return nil
+}
+func (s *erroringSink) Close() error { return nil }
 
 func TestParseSurfacesSinkError(t *testing.T) {
 	f, err := os.Open("../../testdata/realistic_export.xml")
@@ -259,6 +293,12 @@ func (s *firstWorkoutSink) EmitWorkout(_ context.Context, w applehealth.Workout)
 	return nil
 }
 func (s *firstWorkoutSink) EmitActivitySummary(context.Context, applehealth.ActivitySummary) error {
+	return nil
+}
+func (s *firstWorkoutSink) EmitMetadata(context.Context, applehealth.MetadataEvent) error {
+	return nil
+}
+func (s *firstWorkoutSink) EmitWorkoutStatistic(context.Context, applehealth.WorkoutStatisticEvent) error {
 	return nil
 }
 func (s *firstWorkoutSink) Close() error { return nil }
@@ -320,6 +360,12 @@ func (s *firstActivitySummarySink) EmitActivitySummary(_ context.Context, a appl
 	}
 	return nil
 }
+func (s *firstActivitySummarySink) EmitMetadata(context.Context, applehealth.MetadataEvent) error {
+	return nil
+}
+func (s *firstActivitySummarySink) EmitWorkoutStatistic(context.Context, applehealth.WorkoutStatisticEvent) error {
+	return nil
+}
 func (s *firstActivitySummarySink) Close() error { return nil }
 
 func TestParseEmitsExpectedActivitySummaryFields(t *testing.T) {
@@ -365,6 +411,156 @@ func TestParseEmitsExpectedActivitySummaryFields(t *testing.T) {
 	}
 	if sink.Summary.AppleStandHoursGoal != "12" {
 		t.Fatalf("AppleStandHoursGoal: got %q, want 12", sink.Summary.AppleStandHoursGoal)
+	}
+}
+
+type captureSink struct {
+	metadata          []applehealth.MetadataEvent
+	workoutStatistics []applehealth.WorkoutStatisticEvent
+}
+
+func (s *captureSink) EmitRecord(context.Context, applehealth.Record) error           { return nil }
+func (s *captureSink) EmitWorkout(context.Context, applehealth.Workout) error         { return nil }
+func (s *captureSink) EmitActivitySummary(context.Context, applehealth.ActivitySummary) error {
+	return nil
+}
+func (s *captureSink) EmitMetadata(_ context.Context, m applehealth.MetadataEvent) error {
+	s.metadata = append(s.metadata, m)
+	return nil
+}
+func (s *captureSink) EmitWorkoutStatistic(_ context.Context, w applehealth.WorkoutStatisticEvent) error {
+	s.workoutStatistics = append(s.workoutStatistics, w)
+	return nil
+}
+func (s *captureSink) Close() error { return nil }
+
+func TestParseEmitsRecordMetadata(t *testing.T) {
+	f, err := os.Open("../../testdata/realistic_export.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	sink := &captureSink{}
+	if err := applehealth.Parse(context.Background(), f, sink); err != nil {
+		t.Fatal(err)
+	}
+
+	var found *applehealth.MetadataEvent
+	for i, m := range sink.metadata {
+		if m.ParentKind == "record" {
+			found = &sink.metadata[i]
+			break
+		}
+	}
+	if found == nil {
+		t.Fatal("expected at least one metadata event with parentKind=record")
+	}
+	if found.ParentType != "HKQuantityTypeIdentifierHeartRate" {
+		t.Errorf("ParentType: got %q, want HKQuantityTypeIdentifierHeartRate", found.ParentType)
+	}
+	if found.ParentStartDate != "2024-01-01 10:00:00 +1200" {
+		t.Errorf("ParentStartDate: got %q, want %q", found.ParentStartDate, "2024-01-01 10:00:00 +1200")
+	}
+	if found.Key != "HKMetadataKeyHeartRateMotionContext" {
+		t.Errorf("Key: got %q, want HKMetadataKeyHeartRateMotionContext", found.Key)
+	}
+	if found.Value != "1" {
+		t.Errorf("Value: got %q, want 1", found.Value)
+	}
+}
+
+func TestParseEmitsWorkoutMetadata(t *testing.T) {
+	f, err := os.Open("../../testdata/realistic_export.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	sink := &captureSink{}
+	if err := applehealth.Parse(context.Background(), f, sink); err != nil {
+		t.Fatal(err)
+	}
+
+	var workoutMetadata []applehealth.MetadataEvent
+	for _, m := range sink.metadata {
+		if m.ParentKind == "workout" {
+			workoutMetadata = append(workoutMetadata, m)
+		}
+	}
+	if len(workoutMetadata) != 2 {
+		t.Fatalf("workoutMetadata: got %d, want 2", len(workoutMetadata))
+	}
+
+	wantStart := "2024-01-01 10:00:00 +1200"
+	for _, m := range workoutMetadata {
+		if m.ParentStartDate != wantStart {
+			t.Errorf("ParentStartDate: got %q, want %q", m.ParentStartDate, wantStart)
+		}
+		if m.ParentType != "" {
+			t.Errorf("ParentType: got %q, want empty (workouts do not carry parentType)", m.ParentType)
+		}
+	}
+
+	got := map[string]string{}
+	for _, m := range workoutMetadata {
+		got[m.Key] = m.Value
+	}
+	if got["HKIndoorWorkout"] != "1" {
+		t.Errorf("HKIndoorWorkout: got %q, want 1", got["HKIndoorWorkout"])
+	}
+	if got["HKTimeZone"] != "Pacific/Auckland" {
+		t.Errorf("HKTimeZone: got %q, want Pacific/Auckland", got["HKTimeZone"])
+	}
+}
+
+func TestParseEmitsWorkoutStatistics(t *testing.T) {
+	f, err := os.Open("../../testdata/realistic_export.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	sink := &captureSink{}
+	if err := applehealth.Parse(context.Background(), f, sink); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(sink.workoutStatistics) != 2 {
+		t.Fatalf("workoutStatistics: got %d, want 2", len(sink.workoutStatistics))
+	}
+	wantStart := "2024-01-01 10:00:00 +1200"
+	wantActivity := "HKWorkoutActivityTypeRunning"
+	for _, ws := range sink.workoutStatistics {
+		if ws.WorkoutStartDate != wantStart {
+			t.Errorf("WorkoutStartDate: got %q, want %q", ws.WorkoutStartDate, wantStart)
+		}
+		if ws.WorkoutActivityType != wantActivity {
+			t.Errorf("WorkoutActivityType: got %q, want %q", ws.WorkoutActivityType, wantActivity)
+		}
+	}
+
+	var withSum, withAvg *applehealth.WorkoutStatisticEvent
+	for i, ws := range sink.workoutStatistics {
+		if ws.Sum != "" {
+			withSum = &sink.workoutStatistics[i]
+		}
+		if ws.Average != "" {
+			withAvg = &sink.workoutStatistics[i]
+		}
+	}
+	if withSum == nil {
+		t.Fatal("expected one statistic with Sum set")
+	}
+	if withSum.Sum != "82.926" || withSum.Unit != "Cal" {
+		t.Errorf("sum stat: got Sum=%q Unit=%q, want 82.926/Cal", withSum.Sum, withSum.Unit)
+	}
+	if withAvg == nil {
+		t.Fatal("expected one statistic with Average set")
+	}
+	if withAvg.Average != "142" || withAvg.Minimum != "98" || withAvg.Maximum != "178" || withAvg.Unit != "count/min" {
+		t.Errorf("avg stat: got Average=%q Minimum=%q Maximum=%q Unit=%q",
+			withAvg.Average, withAvg.Minimum, withAvg.Maximum, withAvg.Unit)
 	}
 }
 

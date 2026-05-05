@@ -11,7 +11,9 @@
   <Me HKCharacteristicTypeIdentifierBiologicalSex="HKBiologicalSexNotSet" HKCharacteristicTypeIdentifierBloodType="HKBloodTypeNotSet"/>
   <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Watch" sourceVersion="10.0" unit="count/min"
     device="&lt;&lt;HKDevice: 0x123&gt;, name:Apple Watch&gt;"
-    creationDate="2024-01-01 10:00:00 +1200" startDate="2024-01-01 10:00:00 +1200" endDate="2024-01-01 10:00:00 +1200" value="60"/>
+    creationDate="2024-01-01 10:00:00 +1200" startDate="2024-01-01 10:00:00 +1200" endDate="2024-01-01 10:00:00 +1200" value="60">
+    <MetadataEntry key="HKMetadataKeyHeartRateMotionContext" value="1"/>
+  </Record>
   <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Phone" sourceVersion="17.0" unit="count"
     device="&lt;&lt;HKDevice: 0x456&gt;, name:iPhone&gt;"
     creationDate="2024-01-01 11:00:00 +1200" startDate="2024-01-01 10:55:00 +1200" endDate="2024-01-01 11:00:00 +1200" value="120"/>
@@ -20,8 +22,15 @@
     sourceName="Watch" sourceVersion="10.0" device="&lt;&lt;HKDevice: 0x123&gt;, name:Apple Watch&gt;"
     creationDate="2024-01-01 10:00:00 +1200"
     startDate="2024-01-01 10:00:00 +1200" endDate="2024-01-01 10:15:00 +1200">
-    <MetadataEntry key="HKIndoorWorkout" value="0"/>
+    <MetadataEntry key="HKIndoorWorkout" value="1"/>
+    <MetadataEntry key="HKTimeZone" value="Pacific/Auckland"/>
     <WorkoutEvent type="HKWorkoutEventTypePause" date="2024-01-01 10:05:00 +1200"/>
+    <WorkoutStatistics type="HKQuantityTypeIdentifierActiveEnergyBurned"
+      startDate="2024-01-01 10:00:00 +1200" endDate="2024-01-01 10:15:00 +1200"
+      sum="82.926" unit="Cal"/>
+    <WorkoutStatistics type="HKQuantityTypeIdentifierHeartRate"
+      startDate="2024-01-01 10:00:00 +1200" endDate="2024-01-01 10:15:00 +1200"
+      average="142" minimum="98" maximum="178" unit="count/min"/>
   </Workout>
   <Correlation type="HKCorrelationTypeIdentifierBloodPressure" sourceName="Phone"
     creationDate="2024-01-01 12:00:00 +1200" startDate="2024-01-01 12:00:00 +1200" endDate="2024-01-01 12:00:00 +1200">

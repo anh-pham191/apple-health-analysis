@@ -122,6 +122,82 @@ type shortWriter struct{}
 
 func (shortWriter) Write([]byte) (int, error) { return 0, io.ErrShortWrite }
 
+func TestJSONLSinkMetadataAndWorkoutStatisticFlatShape(t *testing.T) {
+	var buf bytes.Buffer
+	sink := applehealth.NewJSONLSink(&buf)
+
+	m := applehealth.MetadataEvent{
+		ParentKind:      "record",
+		ParentStartDate: "2024-01-01 10:00:00 +1200",
+		ParentType:      "HKQuantityTypeIdentifierHeartRate",
+		Key:             "HKMetadataKeyHeartRateMotionContext",
+		Value:           "1",
+	}
+	if err := sink.EmitMetadata(context.Background(), m); err != nil {
+		t.Fatal(err)
+	}
+	w := applehealth.WorkoutStatisticEvent{
+		WorkoutStartDate:    "2024-01-01 10:00:00 +1200",
+		WorkoutActivityType: "HKWorkoutActivityTypeRunning",
+		WorkoutStatistic: applehealth.WorkoutStatistic{
+			Type: "HKQuantityTypeIdentifierActiveEnergyBurned",
+			Sum:  "82.926",
+			Unit: "Cal",
+		},
+	}
+	if err := sink.EmitWorkoutStatistic(context.Background(), w); err != nil {
+		t.Fatal(err)
+	}
+
+	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("got %d lines, want 2:\n%s", len(lines), buf.String())
+	}
+
+	var meta map[string]any
+	if err := json.Unmarshal([]byte(lines[0]), &meta); err != nil {
+		t.Fatalf("metadata unmarshal: %v", err)
+	}
+	if meta["kind"] != "metadata" {
+		t.Errorf("metadata kind: got %v, want metadata", meta["kind"])
+	}
+	if meta["parentKind"] != "record" {
+		t.Errorf("metadata parentKind: got %v, want record", meta["parentKind"])
+	}
+	if meta["key"] != "HKMetadataKeyHeartRateMotionContext" {
+		t.Errorf("metadata key (top-level): got %v", meta["key"])
+	}
+	if meta["value"] != "1" {
+		t.Errorf("metadata value (top-level): got %v", meta["value"])
+	}
+	if _, nested := meta["metadataEvent"]; nested {
+		t.Errorf("metadata has nested 'metadataEvent' key — payload should be flat")
+	}
+
+	var stat map[string]any
+	if err := json.Unmarshal([]byte(lines[1]), &stat); err != nil {
+		t.Fatalf("workoutStatistic unmarshal: %v", err)
+	}
+	if stat["kind"] != "workoutStatistic" {
+		t.Errorf("workoutStatistic kind: got %v, want workoutStatistic", stat["kind"])
+	}
+	if stat["workoutStartDate"] != "2024-01-01 10:00:00 +1200" {
+		t.Errorf("workoutStatistic workoutStartDate (top-level): got %v", stat["workoutStartDate"])
+	}
+	if stat["type"] != "HKQuantityTypeIdentifierActiveEnergyBurned" {
+		t.Errorf("workoutStatistic type (top-level): got %v", stat["type"])
+	}
+	if stat["sum"] != "82.926" {
+		t.Errorf("workoutStatistic sum (top-level): got %v", stat["sum"])
+	}
+	if _, nested := stat["workoutStatistic"]; nested {
+		t.Errorf("workoutStatistic has nested 'workoutStatistic' key — payload should be flat")
+	}
+	if _, nested := stat["workoutStatisticEvent"]; nested {
+		t.Errorf("workoutStatistic has nested 'workoutStatisticEvent' key — payload should be flat")
+	}
+}
+
 func TestJSONLSinkPropagatesWriterError(t *testing.T) {
 	sink := applehealth.NewJSONLSink(shortWriter{})
 	err := sink.EmitRecord(context.Background(), applehealth.Record{Type: "X"})
