@@ -9,3 +9,7 @@ apple_health_export/
 /cmd/healthparse/healthparse
 *.test
 *.out
+
+# Local demographic config — contains PII, never commit
+.env
+.env.local

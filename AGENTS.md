@@ -5,7 +5,7 @@ Handoff contract for downstream humans and agents working with `healthparse` and
 ## Two binaries
 
 - **`cmd/healthparse`** — streams XML to NDJSON on stdout. Use for raw-record consumers (jq pipelines, ad-hoc queries, downstream ETL).
-- **`cmd/healthanalyze`** — streams XML and prints a personalized markdown report to stdout. Use when the consumer wants a finished aggregate report rather than rows. Required flags: `-age`, `-sex`, `-height-cm`. Optional: `-weight-kg` (falls back to latest BodyMass), `-format md|json`, `-now YYYY-MM-DD` (for deterministic test runs).
+- **`cmd/healthanalyze`** — streams XML and prints a personalized markdown report to stdout. Use when the consumer wants a finished aggregate report rather than rows. Demographics come from flags or env vars (`HEALTH_AGE`, `HEALTH_SEX`, `HEALTH_HEIGHT_CM`, `HEALTH_WEIGHT_KG`); copy `.env.example` to `.env` for local use. Required: age, sex, height. Optional: weight (falls back to latest BodyMass), `-format md|json`, `-now YYYY-MM-DD` (for deterministic test runs).
 
 The rest of this document describes `healthparse` (the NDJSON contract). For the analyzer's contract, see `## Analyzer` near the end.
 
@@ -133,7 +133,9 @@ The fixtures `testdata/minimal_export.xml` (parser) and `testdata/analyze_fixtur
 ### Inputs
 
 ```
-healthanalyze -input <path> -age <int> -sex <M|F> -height-cm <float> [-weight-kg <float>] [-format md|json] [-now YYYY-MM-DD]
+healthanalyze -input <path> [-age <int>] [-sex <M|F>] [-height-cm <float>] [-weight-kg <float>] [-format md|json] [-now YYYY-MM-DD]
+# Each flag falls back to its HEALTH_* env var (HEALTH_AGE, HEALTH_SEX, HEALTH_HEIGHT_CM, HEALTH_WEIGHT_KG).
+# age, sex, and height-cm are required (one of flag or env var must be set).
 ```
 
 The `-now` flag exists so tests can pin windowed numbers. Production callers should omit it (defaults to `time.Now()`).

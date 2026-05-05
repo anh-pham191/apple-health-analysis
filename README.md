@@ -26,17 +26,18 @@ Default `-input` is `apple_health_export/export.xml`. Expect ~15–20s on a 500M
 
 ### Analyze and render a report
 
+Demographics are read from environment variables (or matching flags). Copy `.env.example` to `.env`, fill in your values, then:
+
 ```
-go run ./cmd/healthanalyze \
-  -input apple_health_export/export.xml \
-  -age $HEALTH_AGE -sex $HEALTH_SEX -height-cm $HEALTH_HEIGHT_CM -weight-kg $HEALTH_WEIGHT_KG
+set -a; source .env; set +a
+go run ./cmd/healthanalyze
 ```
 
-Required flags: `-age`, `-sex`, `-height-cm`. Weight is optional — falls back to the latest `BodyMass` record. Output is markdown to stdout (`-format json` for the structured `Report` object). Takes ~6–8s end-to-end.
+Or pass flags explicitly: `-age`, `-sex`, `-height-cm`, `-weight-kg`. Required: age, sex, height. Weight is optional — falls back to `$HEALTH_WEIGHT_KG`, then to the latest `BodyMass` record. Output is markdown to stdout (`-format json` for the structured `Report` object). Takes ~6–8s end-to-end.
 
 ## Privacy
 
-The Apple Health export and any parsed NDJSON are sensitive (health + identifying metadata). Do not commit `apple_health_export/` or any `*.ndjson` outputs. Prefer writing NDJSON under `/tmp` and deleting after use. The analyzer holds aggregates in memory only — nothing is written to disk. See `AGENTS.md` for the full guidance.
+The Apple Health export, `.env`, and any parsed NDJSON are sensitive (health + identifying metadata). All three are gitignored — do not commit them. Prefer writing NDJSON under `/tmp` and deleting after use. The analyzer holds aggregates in memory only — nothing is written to disk. See `AGENTS.md` for the full guidance.
 
 ## More
 

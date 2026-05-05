@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -17,17 +18,21 @@ import (
 )
 
 func main() {
+	envAge, _ := strconv.Atoi(os.Getenv("HEALTH_AGE"))
+	envHeight, _ := strconv.ParseFloat(os.Getenv("HEALTH_HEIGHT_CM"), 64)
+	envWeight, _ := strconv.ParseFloat(os.Getenv("HEALTH_WEIGHT_KG"), 64)
+
 	input := flag.String("input", "apple_health_export/export.xml", "path to Apple Health export.xml")
-	age := flag.Int("age", 0, "age in years (required)")
-	sex := flag.String("sex", "", "biological sex: M or F (required)")
-	heightCM := flag.Float64("height-cm", 0, "height in cm (required)")
-	weightKG := flag.Float64("weight-kg", 0, "weight in kg (optional; falls back to latest BodyMass record)")
+	age := flag.Int("age", envAge, "age in years (required; defaults to $HEALTH_AGE)")
+	sex := flag.String("sex", os.Getenv("HEALTH_SEX"), "biological sex: M or F (required; defaults to $HEALTH_SEX)")
+	heightCM := flag.Float64("height-cm", envHeight, "height in cm (required; defaults to $HEALTH_HEIGHT_CM)")
+	weightKG := flag.Float64("weight-kg", envWeight, "weight in kg (optional; defaults to $HEALTH_WEIGHT_KG, then latest BodyMass record)")
 	format := flag.String("format", "md", "output format: md or json")
 	nowFlag := flag.String("now", "", "override 'now' as YYYY-MM-DD for deterministic output (default: today)")
 	flag.Parse()
 
 	if *age <= 0 || *sex == "" || *heightCM <= 0 {
-		fmt.Fprintln(os.Stderr, "error: -age, -sex, and -height-cm are required")
+		fmt.Fprintln(os.Stderr, "error: -age, -sex, and -height-cm are required (set via flag or HEALTH_AGE / HEALTH_SEX / HEALTH_HEIGHT_CM env vars; see .env.example)")
 		flag.Usage()
 		os.Exit(2)
 	}
