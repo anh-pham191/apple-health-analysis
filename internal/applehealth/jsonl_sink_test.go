@@ -1,0 +1,134 @@
+package applehealth_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"strings"
+	"testing"
+
+	"health/internal/applehealth"
+)
+
+func TestJSONLSinkFlatShape(t *testing.T) {
+	var buf bytes.Buffer
+	sink := applehealth.NewJSONLSink(&buf)
+
+	rec := applehealth.Record{
+		Type:  "HKQuantityTypeIdentifierHeartRate",
+		Unit:  "count/min",
+		Value: "60",
+	}
+	if err := sink.EmitRecord(context.Background(), rec); err != nil {
+		t.Fatal(err)
+	}
+	w := applehealth.Workout{
+		WorkoutActivityType: "HKWorkoutActivityTypeRunning",
+		Duration:            "10.0",
+		DurationUnit:        "min",
+	}
+	if err := sink.EmitWorkout(context.Background(), w); err != nil {
+		t.Fatal(err)
+	}
+	a := applehealth.ActivitySummary{
+		DateComponents:         "2024-01-01",
+		ActiveEnergyBurned:     "100",
+		ActiveEnergyBurnedGoal: "200",
+	}
+	if err := sink.EmitActivitySummary(context.Background(), a); err != nil {
+		t.Fatal(err)
+	}
+
+	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("got %d lines, want 3:\n%s", len(lines), buf.String())
+	}
+
+	// Line 1: record. Type at top level, no nested "record" key.
+	var m1 map[string]any
+	if err := json.Unmarshal([]byte(lines[0]), &m1); err != nil {
+		t.Fatalf("line 0 unmarshal: %v", err)
+	}
+	if m1["kind"] != "record" {
+		t.Errorf("line 0 kind: got %v, want record", m1["kind"])
+	}
+	if m1["type"] != "HKQuantityTypeIdentifierHeartRate" {
+		t.Errorf("line 0 type (top-level): got %v", m1["type"])
+	}
+	if _, nested := m1["record"]; nested {
+		t.Errorf("line 0 has nested 'record' key — payload should be flat")
+	}
+
+	// Line 2: workout. workoutActivityType at top level.
+	var m2 map[string]any
+	if err := json.Unmarshal([]byte(lines[1]), &m2); err != nil {
+		t.Fatalf("line 1 unmarshal: %v", err)
+	}
+	if m2["kind"] != "workout" {
+		t.Errorf("line 1 kind: got %v, want workout", m2["kind"])
+	}
+	if m2["workoutActivityType"] != "HKWorkoutActivityTypeRunning" {
+		t.Errorf("line 1 workoutActivityType (top-level): got %v", m2["workoutActivityType"])
+	}
+	if _, nested := m2["workout"]; nested {
+		t.Errorf("line 1 has nested 'workout' key — payload should be flat")
+	}
+
+	// Line 3: activitySummary.
+	var m3 map[string]any
+	if err := json.Unmarshal([]byte(lines[2]), &m3); err != nil {
+		t.Fatalf("line 2 unmarshal: %v", err)
+	}
+	if m3["kind"] != "activitySummary" {
+		t.Errorf("line 2 kind: got %v, want activitySummary", m3["kind"])
+	}
+	if m3["dateComponents"] != "2024-01-01" {
+		t.Errorf("line 2 dateComponents (top-level): got %v", m3["dateComponents"])
+	}
+	if _, nested := m3["activitySummary"]; nested {
+		t.Errorf("line 2 has nested 'activitySummary' key — payload should be flat")
+	}
+}
+
+func TestJSONLSinkOmitemptyDropsZeroFields(t *testing.T) {
+	var buf bytes.Buffer
+	sink := applehealth.NewJSONLSink(&buf)
+
+	// Only Type set; everything else zero — should be omitted.
+	if err := sink.EmitRecord(context.Background(), applehealth.Record{Type: "X"}); err != nil {
+		t.Fatal(err)
+	}
+
+	var m map[string]any
+	if err := json.Unmarshal(bytes.TrimRight(buf.Bytes(), "\n"), &m); err != nil {
+		t.Fatal(err)
+	}
+	if _, has := m["sourceName"]; has {
+		t.Errorf("sourceName should be absent (omitempty), got %v", m["sourceName"])
+	}
+	if _, has := m["unit"]; has {
+		t.Errorf("unit should be absent (omitempty), got %v", m["unit"])
+	}
+	if _, has := m["value"]; has {
+		t.Errorf("value should be absent (omitempty), got %v", m["value"])
+	}
+	if m["type"] != "X" {
+		t.Errorf("type: got %v, want X", m["type"])
+	}
+}
+
+type shortWriter struct{}
+
+func (shortWriter) Write([]byte) (int, error) { return 0, io.ErrShortWrite }
+
+func TestJSONLSinkPropagatesWriterError(t *testing.T) {
+	sink := applehealth.NewJSONLSink(shortWriter{})
+	err := sink.EmitRecord(context.Background(), applehealth.Record{Type: "X"})
+	if err == nil {
+		t.Fatal("expected error from short writer, got nil")
+	}
+	if !strings.Contains(err.Error(), io.ErrShortWrite.Error()) {
+		t.Fatalf("err: got %v, want it to mention %q", err, io.ErrShortWrite.Error())
+	}
+}

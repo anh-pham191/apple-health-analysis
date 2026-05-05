@@ -53,6 +53,16 @@ func Parse(ctx context.Context, r io.Reader, sink Sink) error {
 			if err := sink.EmitActivitySummary(ctx, a); err != nil {
 				return err
 			}
+		case "Correlation", "Audiogram", "ClinicalRecord", "VisionPrescription":
+			// Skip these container kinds. Per Apple's HealthKit DTD, any Records
+			// nested inside a <Correlation> ALSO appear as top-level <Record>s in
+			// the same document; descending here would double-emit them.
+			// The other three are containers we do not yet model — skipping their
+			// subtrees prevents accidental descent and stray emits if Apple ever
+			// nests a recognized element inside them.
+			if err := dec.Skip(); err != nil {
+				return err
+			}
 		}
 		// No default clause: do NOT call dec.Skip() for unhandled StartElements.
 		// The root <HealthData> wraps every Record/Workout/ActivitySummary, so
